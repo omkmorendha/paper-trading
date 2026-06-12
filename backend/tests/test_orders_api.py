@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.models import Account, Position, Transaction
 from tests.conftest import AAPL, SEED_CASH
+from tests.integrity import assert_ledger_integrity
 
 
 async def _state(session_factory):
@@ -36,6 +37,7 @@ async def test_buy_happy_path(db_client, session_factory):
     account, positions, _ = await _state(session_factory)
     assert account.cash_balance == SEED_CASH - Decimal("2014.50")
     assert positions[0].quantity == 10
+    await assert_ledger_integrity(session_factory)
 
 
 async def test_sell_happy_path(db_client, session_factory):
@@ -50,6 +52,7 @@ async def test_sell_happy_path(db_client, session_factory):
     _, positions, txns = await _state(session_factory)
     assert positions[0].quantity == 6
     assert len(txns) == 2
+    await assert_ledger_integrity(session_factory)
 
 
 async def test_unknown_symbol_422(db_client, session_factory):

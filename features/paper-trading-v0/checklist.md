@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 11/19 complete
+**Spec:** ./spec.md · **Status:** 12/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -71,7 +71,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
 
 ## Milestone 4: Remaining API
 
-- [ ] 4.1 Ledger integrity test helper (R4)
+- [x] 4.1 Ledger integrity test helper (R4)
       - Touches: `backend/tests/` (shared fixture/assertion)
       - Done when: a reusable assertion recomputes cash and positions from the transaction ledger and compares to materialized rows; wired into the milestone-3 integration tests and used by every trading scenario from here on
       - Spec: Cross-cutting (Testing), Decisions R4

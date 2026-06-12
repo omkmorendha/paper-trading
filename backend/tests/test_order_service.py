@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.models import Account, Position, Side, Transaction
 from app.services.orders import InsufficientFunds, InsufficientShares, execute_order
 from tests.conftest import SEED_CASH
+from tests.integrity import assert_ledger_integrity
 
 
 async def _state(session):
@@ -104,3 +105,4 @@ async def test_concurrent_buys_serialize_on_account_lock(session_factory, seeded
     assert account.cash_balance == SEED_CASH - Decimal("2000.00")
     assert positions[0].quantity == 20
     assert len(txns) == 2
+    await assert_ledger_integrity(session_factory)
