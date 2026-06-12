@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 15/19 complete
+**Spec:** ./spec.md · **Status:** 16/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -94,7 +94,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
 
 ## Milestone 5: Frontend
 
-- [ ] 5.1 Typed API client + TanStack Query setup
+- [x] 5.1 Typed API client + TanStack Query setup
       - Touches: `frontend/src/api/`
       - Done when: typed functions for every endpoint (Decimal fields typed as strings), QueryClient configured with 60s refetch for quotes/portfolio, mutation hook for orders invalidating portfolio+transactions, reset mutation invalidating everything
       - Spec: Interfaces, Architecture (frontend)
