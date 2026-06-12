@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 9/19 complete
+**Spec:** ./spec.md · **Status:** 10/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -58,7 +58,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
 
 ## Milestone 3: Order execution
 
-- [ ] 3.1 Order service with atomic fill + unit tests
+- [x] 3.1 Order service with atomic fill + unit tests
       - Touches: `backend/app/services/orders.py`, `backend/tests/`
       - Done when: unit tests pass for: weighted avg cost across multiple buys (Decimal, 4 dp), partial sell leaves avg_cost unchanged, position row deleted at qty 0, insufficient funds/shares raise domain exceptions with **no state change**, fill inserts ledger row + updates cash/position in one transaction opened with `SELECT … FOR UPDATE` on the account row
       - Spec: Key flows (Order execution), Decisions D2/D5
