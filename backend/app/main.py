@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.db import async_session_factory
 from app.market_data import ProviderUnavailable, SymbolNotFound
 from app.models import Account
-from app.routers import health, orders, portfolio, quotes, search
+from app.routers import health, orders, portfolio, quotes, search, transactions
 from app.services.orders import InsufficientFunds, InsufficientShares
 
 logger = logging.getLogger("app")
@@ -40,6 +40,7 @@ app.include_router(quotes.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(portfolio.router, prefix="/api")
+app.include_router(transactions.router, prefix="/api")
 
 
 @app.exception_handler(InsufficientFunds)

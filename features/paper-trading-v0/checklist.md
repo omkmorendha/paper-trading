@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 13/19 complete
+**Spec:** ./spec.md · **Status:** 14/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -81,7 +81,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: tests pass for: positions enriched with current price, market value, unrealized P&L $ and % (`(current − avg_cost) × qty`), portfolio totals (cash + market value), top-level `stale: true` when any quote is served expired, 503 only when a held symbol has no price and no cache, empty-portfolio shape
       - Spec: Interfaces (GET /portfolio)
       - Depends on: 3.2
-- [ ] 4.3 GET /transactions pagination
+- [x] 4.3 GET /transactions pagination
       - Touches: `backend/app/routers/transactions.py`, `schemas.py`, integration tests
       - Done when: tests pass for `{items, total, limit, offset}` newest-first ordering, default limit 50, max 200 enforced (422 above), 422 on negative params
       - Spec: Interfaces (GET /transactions)

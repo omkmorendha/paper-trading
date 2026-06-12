@@ -33,6 +33,13 @@ class SymbolMatchResponse(BaseModel):
     exchange: str
 
 
+class TransactionsPage(BaseModel):
+    items: list["TransactionResponse"]
+    total: int
+    limit: int
+    offset: int
+
+
 class PositionResponse(BaseModel):
     symbol: str
     quantity: int
