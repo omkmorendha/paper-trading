@@ -283,6 +283,7 @@ Greenfield project — no existing code; every component is new by necessity.
 | R5 | Git commits per completed checklist task | User directive | Resolution loop |
 | R6 | Persistent "prices delayed ~15 min" note on Dashboard and Trade pages | Fills at delayed prices shouldn't surprise the user | Resolution loop |
 | R7 | Doc fixes: types/exceptions defined, reset atomicity, flow clarifications, TTL/pagination as settings, version pinning | Validator findings, all applied | Resolution loop |
+| I1 | R1 spike passed on yfinance **1.4.1** (newer major than assumed at design time; pinned in uv.lock). All six range/interval combos, fast_info last_price/previous_close, and Search(symbol/shortname/exchange) confirmed. Unknown symbols: `fast_info` raises `KeyError`, `history()` returns an empty frame — `YFinanceProvider` maps those to `SymbolNotFound`. | Live verification, no spec changes needed | Task 2.1 |
 
 ## Out of scope / deferred
 
