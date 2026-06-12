@@ -16,6 +16,7 @@ from app.schemas import SYMBOL_RE, OHLCBarResponse, QuoteResponse
 router = APIRouter()
 
 _PCT_2DP = Decimal("0.01")
+_PRICE_4DP = Decimal("0.0001")
 
 
 def normalize_symbol(symbol: str) -> str:
@@ -26,7 +27,7 @@ def normalize_symbol(symbol: str) -> str:
 
 
 def _to_response(entry: CachedQuote, stale: bool) -> QuoteResponse:
-    change = entry.price - entry.prev_close
+    change = (entry.price - entry.prev_close).quantize(_PRICE_4DP)
     change_pct = (
         (change / entry.prev_close * 100).quantize(_PCT_2DP)
         if entry.prev_close
