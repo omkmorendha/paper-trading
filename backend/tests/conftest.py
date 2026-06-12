@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.db import get_session as get_db_session
 from app.deps import get_provider, get_quote_cache
 from app.main import app
 from app.market_data import FakeProvider, OHLCBar, Quote, QuoteCache, SymbolMatch
@@ -102,6 +103,24 @@ async def seeded_account(db_session) -> Account:
 async def client(fake_provider, quote_cache):
     app.dependency_overrides[get_provider] = lambda: fake_provider
     app.dependency_overrides[get_quote_cache] = lambda: quote_cache
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def db_client(fake_provider, quote_cache, session_factory, seeded_account):
+    """Client wired to the test database (and a seeded account) for routes
+    that hit Postgres."""
+
+    async def _test_session():
+        async with session_factory() as session:
+            yield session
+
+    app.dependency_overrides[get_provider] = lambda: fake_provider
+    app.dependency_overrides[get_quote_cache] = lambda: quote_cache
+    app.dependency_overrides[get_db_session] = _test_session
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

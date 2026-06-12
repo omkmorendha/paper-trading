@@ -2,7 +2,9 @@ import re
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import Side
 
 SYMBOL_RE = re.compile(r"^[A-Z.\-]{1,10}$")
 
@@ -29,3 +31,21 @@ class SymbolMatchResponse(BaseModel):
     symbol: str
     name: str
     exchange: str
+
+
+class OrderRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=10)
+    side: Side
+    quantity: int = Field(strict=True, gt=0)  # whole shares only
+
+
+class TransactionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    symbol: str
+    side: Side
+    quantity: int
+    price: Decimal
+    total: Decimal
+    executed_at: datetime

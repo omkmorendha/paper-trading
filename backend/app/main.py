@@ -10,7 +10,8 @@ from app.config import get_settings
 from app.db import async_session_factory
 from app.market_data import ProviderUnavailable, SymbolNotFound
 from app.models import Account
-from app.routers import health, quotes, search
+from app.routers import health, orders, quotes, search
+from app.services.orders import InsufficientFunds, InsufficientShares
 
 logger = logging.getLogger("app")
 
@@ -37,6 +38,13 @@ app = FastAPI(title="Paper Trading", lifespan=lifespan)
 app.include_router(health.router, prefix="/api")
 app.include_router(quotes.router, prefix="/api")
 app.include_router(search.router, prefix="/api")
+app.include_router(orders.router, prefix="/api")
+
+
+@app.exception_handler(InsufficientFunds)
+@app.exception_handler(InsufficientShares)
+async def order_rejection_handler(request: Request, exc: Exception):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.exception_handler(SymbolNotFound)

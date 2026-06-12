@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 10/19 complete
+**Spec:** ./spec.md · **Status:** 11/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -63,7 +63,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: unit tests pass for: weighted avg cost across multiple buys (Decimal, 4 dp), partial sell leaves avg_cost unchanged, position row deleted at qty 0, insufficient funds/shares raise domain exceptions with **no state change**, fill inserts ledger row + updates cash/position in one transaction opened with `SELECT … FOR UPDATE` on the account row
       - Spec: Key flows (Order execution), Decisions D2/D5
       - Depends on: 1.3, 2.2
-- [ ] 3.2 POST /orders route + integration tests
+- [x] 3.2 POST /orders route + integration tests
       - Touches: `backend/app/routers/orders.py`, `schemas.py`, integration tests
       - Done when: integration tests pass for: BUY/SELL happy paths returning the 201 transaction with fill price, 422s (unknown symbol, non-positive/non-int quantity, insufficient funds, insufficient shares — each verified state-unchanged), 503 when provider down and cache stale/empty (order not placed), fresh-price rule (uses ≤60s cache, else live fetch)
       - Spec: Interfaces (POST /orders), Key flows (Order execution)
