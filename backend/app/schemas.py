@@ -33,6 +33,14 @@ class SymbolMatchResponse(BaseModel):
     exchange: str
 
 
+class AccountResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    cash_balance: Decimal
+    created_at: datetime
+
+
 class TransactionsPage(BaseModel):
     items: list["TransactionResponse"]
     total: int

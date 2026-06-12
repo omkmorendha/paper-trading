@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 14/19 complete
+**Spec:** ./spec.md · **Status:** 15/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -86,7 +86,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: tests pass for `{items, total, limit, offset}` newest-first ordering, default limit 50, max 200 enforced (422 above), 422 on negative params
       - Spec: Interfaces (GET /transactions)
       - Depends on: 3.2
-- [ ] 4.4 POST /account/reset
+- [x] 4.4 POST /account/reset
       - Touches: `backend/app/routers/account.py`, integration tests
       - Done when: tests pass: after trades, reset returns the fresh account; transactions and positions empty, cash exactly $100,000.00; the three deletes/update are one transaction (failure injection rolls back all)
       - Spec: Interfaces, Key flows (Account reset)
