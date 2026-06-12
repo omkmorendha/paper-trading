@@ -33,6 +33,25 @@ class SymbolMatchResponse(BaseModel):
     exchange: str
 
 
+class PositionResponse(BaseModel):
+    symbol: str
+    quantity: int
+    avg_cost: Decimal
+    current_price: Decimal
+    market_value: Decimal
+    unrealized_pl: Decimal
+    unrealized_pl_pct: Decimal
+
+
+class PortfolioResponse(BaseModel):
+    cash_balance: Decimal
+    total_market_value: Decimal
+    total_unrealized_pl: Decimal
+    total_value: Decimal
+    stale: bool
+    positions: list[PositionResponse]
+
+
 class OrderRequest(BaseModel):
     symbol: str = Field(min_length=1, max_length=10)
     side: Side

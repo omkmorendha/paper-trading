@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 12/19 complete
+**Spec:** ./spec.md · **Status:** 13/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -76,7 +76,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: a reusable assertion recomputes cash and positions from the transaction ledger and compares to materialized rows; wired into the milestone-3 integration tests and used by every trading scenario from here on
       - Spec: Cross-cutting (Testing), Decisions R4
       - Depends on: 3.2
-- [ ] 4.2 GET /portfolio
+- [x] 4.2 GET /portfolio
       - Touches: `backend/app/routers/portfolio.py`, `schemas.py`, integration tests
       - Done when: tests pass for: positions enriched with current price, market value, unrealized P&L $ and % (`(current − avg_cost) × qty`), portfolio totals (cash + market value), top-level `stale: true` when any quote is served expired, 503 only when a held symbol has no price and no cache, empty-portfolio shape
       - Spec: Interfaces (GET /portfolio)
