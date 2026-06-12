@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 8/19 complete
+**Spec:** ./spec.md · **Status:** 9/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -50,7 +50,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: implements the ABC with every yfinance call in `asyncio.to_thread`, converts floats → Decimal (4 dp) at the boundary, raises the two domain exceptions appropriately; manual smoke against a real symbol works per the spike findings
       - Spec: Interfaces, Architecture (money rule)
       - Depends on: 2.1, 2.2
-- [ ] 2.4 Quotes, history, search routes + outage behavior
+- [x] 2.4 Quotes, history, search routes + outage behavior
       - Touches: `backend/app/routers/quotes.py`, `search.py`, `backend/app/schemas.py`, exception handlers in `main.py`, integration tests
       - Done when: integration tests (httpx.AsyncClient, FakeProvider override, real Postgres) pass for: fresh quote with change/change_pct, 404 unknown symbol, stale-serve with `stale: true` when provider fails with primed-but-expired cache, 503 with empty cache, history happy path + 422 bad range, search results and silent-degrade 503; cache-hit criterion (≤1 provider call per symbol within TTL) asserted
       - Spec: Interfaces (REST API), Key flows (Quote serving & outage)

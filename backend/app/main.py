@@ -1,13 +1,18 @@
+import logging
 from contextlib import asynccontextmanager
 from decimal import Decimal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.config import get_settings
 from app.db import async_session_factory
+from app.market_data import ProviderUnavailable, SymbolNotFound
 from app.models import Account
-from app.routers import health
+from app.routers import health, quotes, search
+
+logger = logging.getLogger("app")
 
 
 async def seed_account() -> None:
@@ -30,3 +35,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Paper Trading", lifespan=lifespan)
 
 app.include_router(health.router, prefix="/api")
+app.include_router(quotes.router, prefix="/api")
+app.include_router(search.router, prefix="/api")
+
+
+@app.exception_handler(SymbolNotFound)
+async def symbol_not_found_handler(request: Request, exc: SymbolNotFound):
+    return JSONResponse(status_code=404, content={"detail": f"unknown symbol: {exc}"})
+
+
+@app.exception_handler(ProviderUnavailable)
+async def provider_unavailable_handler(request: Request, exc: ProviderUnavailable):
+    logger.warning("market data provider unavailable: %s", exc)
+    return JSONResponse(status_code=503, content={"detail": "market data unavailable"})
