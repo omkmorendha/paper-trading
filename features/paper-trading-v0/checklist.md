@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 20/23 complete
+**Spec:** ./spec.md · **Status:** 21/23 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -122,7 +122,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
 
 ## Milestone 6: Polish
 
-- [ ] 6.1 Reset button + confirm guard
+- [x] 6.1 Reset button + confirm guard
       - Touches: `frontend/src/pages/Dashboard.tsx`
       - Done when: dashboard button asks for confirmation before calling `POST /account/reset`; UI shows $100k / no positions / empty history afterward without a manual refresh
       - Spec: Key flows (Account reset), Decisions D3

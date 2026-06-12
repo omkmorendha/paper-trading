@@ -1,6 +1,27 @@
-import { usePortfolio } from '../api/hooks'
+import { usePortfolio, useResetAccount } from '../api/hooks'
 import { fmtMoney, fmtSigned, plClass } from '../api/format'
 import PositionsTable from '../components/PositionsTable'
+
+function ResetButton() {
+  const reset = useResetAccount()
+  return (
+    <button
+      onClick={() => {
+        if (
+          window.confirm(
+            'Reset account? This wipes all positions and history and restores cash to $100,000. There is no undo.',
+          )
+        ) {
+          reset.mutate()
+        }
+      }}
+      disabled={reset.isPending}
+      className="microlabel border border-ink-700 px-3 py-1.5 transition-colors hover:border-down hover:!text-down disabled:opacity-40"
+    >
+      {reset.isPending ? 'Resetting…' : 'Reset account'}
+    </button>
+  )
+}
 
 function SummaryCard({
   label,
@@ -57,11 +78,14 @@ export default function Dashboard() {
       </div>
 
       <section className="rise rise-3">
-        <div className="mb-3 flex items-baseline justify-between">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold tracking-tight">Positions</h2>
-          <span className="microlabel">
-            Market value {fmtMoney(data.total_market_value)}
-          </span>
+          <div className="flex items-center gap-4">
+            <span className="microlabel">
+              Market value {fmtMoney(data.total_market_value)}
+            </span>
+            <ResetButton />
+          </div>
         </div>
         <PositionsTable positions={data.positions} />
       </section>
