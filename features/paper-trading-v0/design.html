@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Trading App v0 — Architecture &amp; Design</title>
+<style>
+  :root {
+    --ink: #1a1d23; --muted: #5b6472; --line: #d9dee6; --bg: #ffffff;
+    --accent: #1d4ed8; --soft: #f4f6f9; --warn-bg: #fff7ed; --warn-line: #fdba74;
+    --ok-bg: #ecfdf5; --code-bg: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 1rem 4rem; color: var(--ink); background: var(--bg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; }
+  header { padding: 2.5rem 0 1rem; border-bottom: 2px solid var(--ink); }
+  header h1 { margin: 0 0 .35rem; font-size: 1.9rem; letter-spacing: -.02em; }
+  .meta { color: var(--muted); font-size: .92rem; }
+  .badge {
+    display: inline-block; padding: .15rem .6rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; vertical-align: middle; margin-left: .5rem;
+    background: var(--ok-bg); color: #065f46; border: 1px solid #34d399;
+  }
+  nav { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  nav ol { margin: .25rem 0 0; padding-left: 1.4rem; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  section { margin: 2.5rem 0; }
+  h2 { font-size: 1.35rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; margin-bottom: 1rem; }
+  h3 { font-size: 1.05rem; margin: 1.4rem 0 .5rem; }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--line); padding: .45rem .65rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  code { background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .88em; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1.1rem; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .callout { border-left: 4px solid var(--warn-line); background: var(--warn-bg); padding: .7rem 1rem; border-radius: 0 6px 6px 0; margin: 1rem 0; font-size: .94rem; }
+  .decision { border-left: 4px solid #34d399; background: var(--ok-bg); padding: .7rem 1rem; border-radius: 0 6px 6px 0; margin: 1rem 0; font-size: .94rem; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: .6rem 1rem; margin: .75rem 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Paper Trading App v0 — Architecture &amp; Design <span class="badge" id="status-badge">Accepted</span></h1>
+  <div class="meta">
+    2026-06-12 · Author: omkmorendha (with Claude, /pre-implementation) ·
+    Source spec: <code>SPEC.md</code> (Draft v0) · Greenfield project
+  </div>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#goals">Problem &amp; Goals</a></li>
+    <li><a href="#constraints">Constraints</a></li>
+    <li><a href="#shape">System Shape</a></li>
+    <li><a href="#data">Data</a></li>
+    <li><a href="#interfaces">Interfaces</a></li>
+    <li><a href="#flows">Key Flows</a></li>
+    <li><a href="#crosscutting">Cross-cutting Concerns</a></li>
+    <li><a href="#alternatives">Alternatives Considered</a></li>
+    <li><a href="#rollout">Rollout Plan</a></li>
+    <li><a href="#questions">Open Questions &amp; Resolved Assumptions</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<section id="goals">
+<h2>1. Problem &amp; Goals</h2>
+<p>
+A personal, single-user paper trading app for US-listed equities. The user gets a
+simulated cash account seeded at <strong>$100,000.00</strong>, looks up quotes, places
+<strong>market orders only</strong> that fill immediately at the latest fetched price,
+and tracks portfolio value, per-position P&amp;L, and transaction history. No real money,
+no broker integration.
+</p>
+
+<h3>Goals (v0)</h3>
+<ul>
+  <li>Place market buy/sell orders by ticker symbol.</li>
+  <li>View portfolio: cash, positions, per-position and total unrealized P&amp;L.</li>
+  <li>View paginated transaction history.</li>
+  <li>View a quote and OHLC price chart for any symbol, with range selection.</li>
+  <li><strong>Reset the account</strong> to a fresh $100k (added during design — see <a href="#questions">D3</a>).</li>
+  <li>Whole app runs with <code>docker compose up</code>.</li>
+</ul>
+
+<h3>Non-goals (v0)</h3>
+<ul>
+  <li>Limit / stop / stop-limit orders (would need a background price-watching loop).</li>
+  <li>Authentication and multi-user support (single implicit account).</li>
+  <li>Real-time / streaming prices (yfinance data is delayed ~15&nbsp;min).</li>
+  <li>Short selling, margin, fractional shares.</li>
+  <li>Options, crypto, non-US markets.</li>
+  <li>Dividends, splits, corporate actions; commissions and fees.</li>
+  <li>Market-hours enforcement — orders fill anytime at the last available price.</li>
+  <li>Realized P&amp;L tracking and portfolio-value history charts (v1 candidates).</li>
+</ul>
+
+<div class="callout">
+<strong>Documented simplification, not a bug:</strong> fills use delayed prices and ignore
+market hours, spread, and slippage.
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="constraints">
+<h2>2. Constraints</h2>
+<table>
+  <tr><th>Constraint</th><th>Detail</th></tr>
+  <tr><td>Team / timeline</td><td>One person, personal project. Favor boring, well-trodden choices.</td></tr>
+  <tr><td>Backend</td><td>Python 3.12, FastAPI, uvicorn — async throughout.</td></tr>
+  <tr><td>ORM / migrations</td><td>SQLAlchemy 2.0 async with <code>asyncpg</code>; Alembic. Pydantic schemas are separate from ORM models.</td></tr>
+  <tr><td>Database</td><td>PostgreSQL 16, named Docker volume <code>pgdata</code>.</td></tr>
+  <tr><td>Frontend</td><td>React + Vite + TypeScript, REST only. TanStack Query for data fetching, Tailwind CSS for styling, lightweight-charts for the price chart (decisions D4, D6, D7).</td></tr>
+  <tr><td>Market data</td><td><code>yfinance</code>, version-pinned, behind a <code>MarketDataProvider</code> interface. Synchronous library — every call must go through <code>asyncio.to_thread</code>.</td></tr>
+  <tr><td>Deploy target</td><td><code>docker compose up</code> on a dev machine. Dev mode only in v0 (source mounts, hot reload); prod build is a v1 concern.</td></tr>
+  <tr><td>Tooling</td><td>Backend dependency management with <strong>uv</strong> (not pip): <code>uv.lock</code> committed, Dockerfile installs via <code>uv sync</code> (R2). All dependency versions — backend and frontend — are pinned in <code>pyproject.toml</code>/<code>uv.lock</code> and <code>package.json</code> at milestone 1.</td></tr>
+  <tr><td>Version control</td><td>Repo is <code>git init</code>-ed at milestone 1; implementation commits after every completed checklist task, with a commit at least per milestone (R5).</td></tr>
+  <tr><td>Scale</td><td>One user, one backend process. No horizontal scaling; the in-process quote cache assumes a single worker.</td></tr>
+  <tr><td>Data freshness</td><td>yfinance is delayed ~15&nbsp;min and rate-limit-prone. 60-second quote cache TTL; UI polls at the same cadence.</td></tr>
+</table>
+
+<div class="callout">
+<strong>Biggest operational risk: yfinance fragility.</strong> It scrapes Yahoo Finance and
+periodically breaks or gets rate-limited, especially search/lookup. Mitigations: pin the
+version, isolate it behind <code>MarketDataProvider</code>, cache aggressively, and degrade
+gracefully per the outage policy (decision D1, flow <a href="#flow-outage">6.3</a>).
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="shape">
+<h2>3. System Shape</h2>
+
+<pre><code>┌─────────────────────────── docker compose ───────────────────────────┐
+│                                                                       │
+│  ┌────────────┐  /api proxy   ┌──────────────────────┐    ┌────────┐  │
+│  │  frontend  │ ────────────▶ │       backend        │───▶│   db   │  │
+│  │ vite :5173 │               │  FastAPI/uvicorn :8000│    │ pg :5432│ │
+│  └────────────┘               │                      │    └────────┘  │
+│                               │  routers/            │   volume:      │
+│                               │   quotes portfolio   │   pgdata       │
+│                               │   orders transactions│                │
+│                               │   account  health    │                │
+│                               │      │               │                │
+│                               │  services/orders.py  │                │
+│                               │      │               │                │
+│                               │  market_data.py      │                │
+│                               │   MarketDataProvider │──▶ Yahoo Finance
+│                               │   YFinanceProvider   │   (yfinance,
+│                               │   QuoteCache (dict)  │    to_thread)
+│                               └──────────────────────┘                │
+└───────────────────────────────────────────────────────────────────────┘</code></pre>
+
+<h3>Components &amp; responsibilities</h3>
+<table>
+  <tr><th>Component</th><th>Responsibility</th><th>New / reused</th></tr>
+  <tr><td><code>frontend</code> service</td><td>React SPA: Dashboard, Trade, History views. Vite dev server proxies <code>/api</code> to backend.</td><td>New (greenfield)</td></tr>
+  <tr><td><code>backend</code> service</td><td>FastAPI app. Runs <code>alembic upgrade head</code> and seeds the account on startup, then serves the API.</td><td>New</td></tr>
+  <tr><td><code>db</code> service</td><td><code>postgres:16</code> with <code>pg_isready</code> healthcheck; backend waits on healthy.</td><td>Stock image</td></tr>
+  <tr><td><code>routers/</code></td><td>HTTP layer only: parse/validate via Pydantic, call services, map domain errors to status codes. One module each for quotes, portfolio, orders, transactions, account (reset), health.</td><td>New</td></tr>
+  <tr><td><code>services/orders.py</code></td><td>Order execution: validation + atomic fill in one DB transaction. The only place trading state is mutated.</td><td>New</td></tr>
+  <tr><td><code>market_data.py</code></td><td><code>MarketDataProvider</code> ABC, <code>YFinanceProvider</code> impl, <code>QuoteCache</code>. Converts floats to <code>Decimal</code> at the boundary. All yfinance calls in <code>asyncio.to_thread</code>.</td><td>New</td></tr>
+  <tr><td><code>models.py</code> / <code>schemas.py</code></td><td>SQLAlchemy ORM models vs. Pydantic request/response models — kept separate per spec.</td><td>New</td></tr>
+</table>
+
+<p>This is a greenfield project, so there is no reuse map; every component above is new by necessity.</p>
+
+<h3>Project structure (from SPEC.md §9, extended)</h3>
+<pre><code>paper-trading/
+├── docker-compose.yml
+├── SPEC.md
+├── features/paper-trading-v0/        # this document + spec.md + checklist.md
+├── backend/
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   ├── alembic/                      # migrations
+│   └── app/
+│       ├── main.py                   # FastAPI app, routers, startup seed
+│       ├── config.py                 # settings via env vars (DATABASE_URL, …)
+│       ├── db.py                     # async engine/session factory
+│       ├── models.py                 # SQLAlchemy models
+│       ├── schemas.py                # Pydantic request/response models
+│       ├── market_data.py            # provider interface + yfinance impl + cache
+│       ├── routers/                  # quotes, portfolio, orders, transactions,
+│       │                             #   account (reset), health
+│       └── services/
+│           └── orders.py             # execution logic (validate + fill, atomic)
+│   └── tests/                        # pytest: unit + API integration
+└── frontend/
+    ├── Dockerfile
+    ├── package.json
+    └── src/
+        ├── api/                      # typed API client + TanStack Query hooks
+        ├── pages/                    # Dashboard, Trade, History
+        └── components/               # PositionsTable, OrderForm, PriceChart, …</code></pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="data">
+<h2>4. Data</h2>
+
+<div class="decision">
+<strong>Money is <code>Decimal</code> end-to-end (D5).</strong> yfinance returns floats; the
+provider converts to <code>Decimal</code> immediately at the boundary. Prices quantize to
+4&nbsp;dp, cash amounts and totals to 2&nbsp;dp. Pydantic schemas use <code>Decimal</code>
+and serialize it as <strong>JSON strings</strong> so the frontend never does float math on
+money (TypeScript treats them as opaque strings and formats with <code>Intl.NumberFormat</code>;
+the only client-side arithmetic — estimated cost on the order form — may use
+<code>Number</code> for display only).
+</div>
+
+<h3>4.1 account</h3>
+<p>Single row, seeded idempotently on startup (insert-if-absent).</p>
+<table>
+  <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+  <tr><td>id</td><td>int PK</td><td></td></tr>
+  <tr><td>cash_balance</td><td>numeric(14,2)</td><td>Seeded at <strong>$100,000.00</strong></td></tr>
+  <tr><td>created_at</td><td>timestamptz</td><td></td></tr>
+</table>
+
+<h3>4.2 position</h3>
+<p>One row per currently-held symbol. Updated transactionally with each fill;
+<strong>deleted</strong> when quantity reaches 0.</p>
+<table>
+  <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+  <tr><td>id</td><td>int PK</td><td></td></tr>
+  <tr><td>account_id</td><td>int FK → account</td><td></td></tr>
+  <tr><td>symbol</td><td>varchar</td><td>Uppercase ticker; <code>UNIQUE (account_id, symbol)</code></td></tr>
+  <tr><td>quantity</td><td>int</td><td>Whole shares, <code>CHECK (quantity &gt; 0)</code></td></tr>
+  <tr><td>avg_cost</td><td>numeric(14,4)</td><td>Weighted average cost basis</td></tr>
+  <tr><td>updated_at</td><td>timestamptz</td><td></td></tr>
+</table>
+
+<h3>4.3 transaction</h3>
+<p>Append-only ledger; never updated or deleted (except by account reset, which truncates it —
+decision D3). Positions and cash must always be derivable from this table; that derivation is
+an integrity check, not the read path.</p>
+<table>
+  <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+  <tr><td>id</td><td>int PK</td><td></td></tr>
+  <tr><td>account_id</td><td>int FK → account</td><td></td></tr>
+  <tr><td>symbol</td><td>varchar</td><td>Uppercase</td></tr>
+  <tr><td>side</td><td>enum: BUY, SELL</td><td>Postgres enum via SQLAlchemy</td></tr>
+  <tr><td>quantity</td><td>int</td><td><code>CHECK (quantity &gt; 0)</code></td></tr>
+  <tr><td>price</td><td>numeric(14,4)</td><td>Fill price per share</td></tr>
+  <tr><td>total</td><td>numeric(14,2)</td><td><code>quantity × price</code>, quantized to cents</td></tr>
+  <tr><td>executed_at</td><td>timestamptz</td><td>Index <code>(account_id, executed_at DESC)</code> for the history page</td></tr>
+</table>
+
+<h3>4.4 Quote cache (in-memory, not a table)</h3>
+<p>
+A dict in the backend process keyed by symbol. <strong>Refinement over the spec:</strong> each
+entry also stores the previous close so <code>GET /quotes/{symbol}</code> can return change /
+change % without a second yfinance call.
+</p>
+<pre><code># market_data.py — cache entry shape
+@dataclass
+class CachedQuote:
+    symbol: str          # uppercase
+    price: Decimal       # last trade price, 4 dp
+    prev_close: Decimal  # previous session close, 4 dp
+    fetched_at: datetime # UTC; entry is FRESH if now - fetched_at &lt;= 60s
+
+# QuoteCache semantics:
+#   get(symbol)        -&gt; CachedQuote | None        (returns even if expired)
+#   get_fresh(symbol)  -&gt; CachedQuote | None        (None if &gt; TTL)
+#   put(quote)         -&gt; None
+# TTL = 60 seconds, read from config.py settings (QUOTE_CACHE_TTL_SECONDS,
+# env-overridable via pydantic-settings). Process-local; lost on restart —
+# accepted per spec §5.4.</code></pre>
+<p>
+Expired entries are deliberately kept (not evicted) so the outage policy
+(<a href="#flow-outage">flow 6.3</a>) can serve them with <code>stale: true</code>.
+Single-worker assumption: uvicorn runs one process; this cache is not shared.
+</p>
+
+<h3>4.5 Migrations</h3>
+<p>
+One initial Alembic migration creates all three tables and the enum. The backend container's
+entrypoint runs <code>alembic upgrade head</code> before starting uvicorn; the account seed runs
+in the FastAPI startup hook as an idempotent insert-if-absent.
+</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="interfaces">
+<h2>5. Interfaces</h2>
+
+<h3>5.1 MarketDataProvider (the swap-later seam)</h3>
+<pre><code># market_data.py
+class SymbolNotFound(Exception):
+    """The provider does not recognize the symbol."""
+
+class ProviderUnavailable(Exception):
+    """Network failure, rate limit, or upstream breakage."""
+
+class Quote(NamedTuple):
+    symbol: str
+    price: Decimal
+    prev_close: Decimal
+
+class OHLCBar(NamedTuple):
+    timestamp: datetime   # bar open time, UTC
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+
+class SymbolMatch(NamedTuple):
+    symbol: str           # e.g. "AAPL" — fills the order form on select
+    name: str             # e.g. "Apple Inc." — shown in the typeahead row
+    exchange: str         # e.g. "NMS" — display only
+
+class MarketDataProvider(ABC):
+    @abstractmethod
+    async def get_quote(self, symbol: str) -&gt; Quote:
+        """Raise SymbolNotFound for unknown symbols,
+        ProviderUnavailable for network/rate-limit failures."""
+
+    @abstractmethod
+    async def get_history(self, symbol: str, range_: str) -&gt; list[OHLCBar]:
+        """OHLC bars for a supported range. Same exceptions."""
+
+    @abstractmethod
+    async def search(self, query: str) -&gt; list[SymbolMatch]:
+        """Symbol/name lookup for typeahead. Same exceptions."""
+
+# YFinanceProvider implements this with yfinance calls inside
+# asyncio.to_thread(...), converting floats to Decimal at the boundary.
+# Tests use a FakeProvider implementing the same ABC.</code></pre>
+<p>
+The two exception types are the error contract between the provider and the rest of the app:
+<code>SymbolNotFound</code> → 404/422 at the API layer; <code>ProviderUnavailable</code> → 503
+(or stale-serve, per route).
+</p>
+
+<h3>5.2 REST API</h3>
+<p>All routes under <code>/api</code>. Errors use <code>{"detail": "human-readable message"}</code>.</p>
+<table>
+  <tr><th>Method &amp; path</th><th>Purpose</th><th>Errors</th></tr>
+  <tr>
+    <td><code>GET /quotes/{symbol}</code></td>
+    <td>Current price, change, change %, <code>stale</code> flag, <code>fetched_at</code>.</td>
+    <td>404 unknown symbol; 503 provider down <em>and</em> nothing cached.</td>
+  </tr>
+  <tr>
+    <td><code>GET /quotes/{symbol}/history?range=1mo</code></td>
+    <td>OHLC bars for charting. Ranges: <code>1d, 5d, 1mo, 6mo, 1y, 5y</code>.</td>
+    <td>404 unknown symbol; 422 bad range; 503 provider down (no history cache in v0).</td>
+  </tr>
+  <tr>
+    <td><code>GET /search?q=appl</code></td>
+    <td>Symbol/name lookup for the trade-page typeahead. Returns <code>[]</code> for no matches.</td>
+    <td>503 provider down (typeahead degrades silently in the UI).</td>
+  </tr>
+  <tr>
+    <td><code>GET /portfolio</code></td>
+    <td>Cash, positions enriched with current price, market value, unrealized P&amp;L ($ and %), portfolio totals, and a top-level <code>stale</code> flag if any quote came from an expired cache entry.</td>
+    <td>503 only if a held symbol has no price <em>and</em> no cached entry.</td>
+  </tr>
+  <tr>
+    <td><code>POST /orders</code></td>
+    <td>Place a market order <code>{symbol, side, quantity}</code>. Returns the executed transaction including fill price.</td>
+    <td>422 unknown symbol / bad quantity / insufficient funds / insufficient shares; <strong>503 if no fresh price is obtainable</strong> (orders never fill stale — D1).</td>
+  </tr>
+  <tr>
+    <td><code>GET /transactions?limit=&amp;offset=</code></td>
+    <td>Paginated history, newest first. Returns <code>{items, total, limit, offset}</code>. Default <code>limit=50</code>, max 200 (both <code>config.py</code> settings, env-overridable).</td>
+    <td>422 bad pagination params.</td>
+  </tr>
+  <tr>
+    <td><code>POST /account/reset</code></td>
+    <td>Truncate transactions and positions, restore cash to $100,000.00. Returns the fresh account. (D3)</td>
+    <td>—</td>
+  </tr>
+  <tr>
+    <td><code>GET /healthz</code></td>
+    <td>Liveness for the compose healthcheck. Checks DB connectivity.</td>
+    <td>503 if DB unreachable.</td>
+  </tr>
+</table>
+
+<h3>5.3 Representative response shapes</h3>
+<pre><code>GET /api/quotes/AAPL                       POST /api/orders  (request)
+{                                          { "symbol": "AAPL",
+  "symbol": "AAPL",                          "side": "BUY",
+  "price": "201.4500",                       "quantity": 10 }
+  "prev_close": "199.2000",
+  "change": "2.2500",                      POST /api/orders  (response 201)
+  "change_pct": "1.13",                    { "id": 17,
+  "stale": false,                            "symbol": "AAPL",
+  "fetched_at": "2026-06-12T15:04:05Z"       "side": "BUY",
+}                                            "quantity": 10,
+                                             "price": "201.4500",
+GET /api/portfolio                           "total": "2014.50",
+{                                            "executed_at": "2026-06-12T15:04:06Z" }
+  "cash_balance": "97985.50",
+  "total_market_value": "2014.50",         Error shape (all 4xx/5xx):
+  "total_unrealized_pl": "0.00",           { "detail": "insufficient funds" }
+  "total_value": "100000.00",
+  "stale": false,
+  "positions": [ { "symbol": "AAPL", "quantity": 10,
+                   "avg_cost": "201.4500", "current_price": "201.4500",
+                   "market_value": "2014.50",
+                   "unrealized_pl": "0.00", "unrealized_pl_pct": "0.00" } ]
+}</code></pre>
+<p>All <code>Decimal</code> fields are JSON strings (D5). Numbers shown are illustrative values, not invented APIs.</p>
+
+<h3>5.4 History range → yfinance interval mapping</h3>
+<table>
+  <tr><th>range</th><th>1d</th><th>5d</th><th>1mo</th><th>6mo</th><th>1y</th><th>5y</th></tr>
+  <tr><td>interval</td><td>5m</td><td>30m</td><td>1d</td><td>1d</td><td>1d</td><td>1wk</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="flows">
+<h2>6. Key Flows</h2>
+
+<h3 id="flow-order">6.1 Order execution (happy path + rejections)</h3>
+<pre><code>Client                router/orders          services/orders.py        market_data        Postgres
+  │  POST /api/orders      │                        │                      │                │
+  │ {symbol,side,qty} ────▶│ Pydantic validates     │                      │                │
+  │                        │ (qty &gt; 0 int,          │                      │                │
+  │                        │  side ∈ {BUY,SELL},    │                      │                │
+  │                        │  symbol uppercased)    │                      │                │
+  │                        │──────────────────────▶ │  get_fresh(symbol)──▶│ cache hit? ────┤
+  │                        │                        │  miss → get_quote()─▶│ yfinance       │
+  │                        │                        │   (SymbolNotFound→422│  (to_thread)   │
+  │                        │                        │    ProviderUnavail→503)               │
+  │                        │                        │  BEGIN ─────────────────────────────▶ │
+  │                        │                        │  SELECT account FOR UPDATE ─────────▶ │
+  │                        │                        │  BUY:  cash ≥ qty×price? else 422     │
+  │                        │                        │  SELL: position qty ≥ qty? else 422   │
+  │                        │                        │  INSERT transaction ────────────────▶ │
+  │                        │                        │  UPDATE cash; upsert/delete position ▶│
+  │                        │                        │  COMMIT ────────────────────────────▶ │
+  │ ◀── 201 transaction ───│◀───────────────────────│                                       │</code></pre>
+
+<p>Execution rules, restated from SPEC.md §6 with design refinements:</p>
+<ol>
+  <li><strong>Price freshness rule (D1):</strong> an order needs a cache entry ≤ 60s old or a
+      successful live fetch. If the provider is down and the cache is stale or empty,
+      reject with <strong>503 "market data unavailable, order not placed"</strong>. Orders never
+      fill at a stale price.</li>
+  <li><strong>Locking:</strong> <code>SELECT … FOR UPDATE</code> on the account row at the top of
+      the fill transaction (D2). Serializes concurrent orders (two tabs, double-click), making the
+      check-then-debit sequence safe. Position row access is already serialized behind the
+      account lock.</li>
+  <li><strong>BUY:</strong> require <code>cash_balance ≥ quantity × price</code> else 422
+      "insufficient funds". Then decrement cash, upsert the position with new weighted average:
+      <code>avg_cost' = (old_qty × old_avg + qty × price) / (old_qty + qty)</code>, computed in
+      <code>Decimal</code> and quantized to 4 dp (D5).</li>
+  <li><strong>SELL:</strong> require an existing position with enough quantity else 422
+      "insufficient shares". Increment cash, decrement quantity; <strong>delete the row at 0</strong>;
+      <code>avg_cost</code> unchanged on partial sells. No short selling.</li>
+  <li><strong>Ledger:</strong> the transaction row is inserted in the same DB transaction —
+      cash/positions and the ledger can never diverge.</li>
+  <li>Response is the executed transaction (201), fill price included. The frontend invalidates
+      the portfolio and transactions queries on success.</li>
+</ol>
+
+<h3 id="flow-quote">6.2 Quote serving (cache-first)</h3>
+<ol>
+  <li><code>GET /quotes/{symbol}</code> → <code>QuoteCache.get_fresh</code>. Hit → return with
+      <code>stale: false</code>.</li>
+  <li>Miss (no entry, or entry past TTL) → <code>provider.get_quote()</code> in a thread → cache →
+      return fresh. If the provider raises <code>ProviderUnavailable</code> and an expired entry
+      exists, serve it with <code>stale: true</code> — see <a href="#flow-outage">flow 6.3</a>.</li>
+  <li><code>SymbolNotFound</code> → 404. Nothing is cached for unknown symbols.</li>
+  <li>Dashboard/Trade pages poll every 60s via TanStack Query, matching the TTL — steady-state
+      is ≤ 1 yfinance call per symbol per minute (acceptance criterion §11).</li>
+</ol>
+
+<h3 id="flow-outage">6.3 Provider outage (the degraded mode — D1)</h3>
+<table>
+  <tr><th>Route</th><th>Behavior when yfinance raises <code>ProviderUnavailable</code></th></tr>
+  <tr><td><code>GET /quotes</code>, <code>GET /portfolio</code></td>
+      <td>Serve the expired cache entry with <code>stale: true</code> and its original
+      <code>fetched_at</code>. The UI shows a "stale data" badge. Only if there is no cached
+      entry at all → 503.</td></tr>
+  <tr><td><code>POST /orders</code></td><td>503, order not placed. Fail closed.</td></tr>
+  <tr><td><code>GET /quotes/…/history</code>, <code>GET /search</code></td>
+      <td>503. The chart shows an error state; the typeahead silently shows no results.</td></tr>
+</table>
+
+<h3 id="flow-reset">6.4 Account reset (D3)</h3>
+<ol>
+  <li>Dashboard button → browser-native <code>confirm()</code>-style guard in the UI → <code>POST /api/account/reset</code>.</li>
+  <li><strong>One atomic DB transaction</strong> — delete all transactions, delete all positions,
+      set <code>cash_balance = 100000.00</code>; any failure rolls back all three, never leaving a
+      partially-reset account.</li>
+  <li>Frontend invalidates all queries. Quote cache is untouched (prices are account-independent).</li>
+</ol>
+
+<h3>6.5 Startup sequence</h3>
+<ol>
+  <li><code>db</code> starts; compose healthcheck via <code>pg_isready</code>.</li>
+  <li><code>backend</code> starts when db is healthy. Entrypoint: <code>alembic upgrade head</code>,
+      then <code>uvicorn --reload</code>. FastAPI startup hook seeds the account if absent.</li>
+  <li><code>frontend</code> starts vite dev on 5173, proxying <code>/api</code> → <code>backend:8000</code>.</li>
+</ol>
+</section>
+
+<!-- ============================================================ -->
+<section id="crosscutting">
+<h2>7. Cross-cutting Concerns</h2>
+
+<h3>Error handling</h3>
+<ul>
+  <li>Domain exceptions (<code>SymbolNotFound</code>, <code>ProviderUnavailable</code>,
+      <code>InsufficientFunds</code>, <code>InsufficientShares</code>) are raised by
+      services/providers and mapped to HTTP responses by FastAPI exception handlers in one
+      place — routers never hand-build error responses.</li>
+  <li>Every error body is <code>{"detail": "…"}</code>. Unknown symbol on quote routes is 404;
+      on orders it is 422 (the spec's choice — the symbol is part of the order payload).</li>
+  <li>Unexpected exceptions → 500 with a generic detail; full traceback to logs only.</li>
+</ul>
+
+<h3>Security / auth</h3>
+<ul>
+  <li>None in v0 by spec: single implicit account, app intended for localhost/LAN.
+      No secrets beyond <code>DATABASE_URL</code> (compose-internal credentials).</li>
+  <li>CORS: not needed in dev (vite proxies same-origin <code>/api</code>).</li>
+  <li>Input hygiene: symbols validated against <code>^[A-Z.\-]{1,10}$</code> after uppercasing,
+      before reaching yfinance.</li>
+</ul>
+
+<h3>Observability</h3>
+<ul>
+  <li>Structured (JSON-ish) logging via stdlib logging: every fill logged with symbol, side,
+      qty, price, resulting cash; every provider failure logged with the exception class.</li>
+  <li>No metrics/tracing in v0 — compose logs are the observability story.</li>
+</ul>
+
+<h3>Testing strategy (D8 — backend-focused)</h3>
+<table>
+  <tr><th>Layer</th><th>What</th><th>How</th></tr>
+  <tr><td>Unit</td>
+      <td>Order execution math: weighted avg cost over multiple buys, partial sells, position
+      deletion at 0, insufficient funds/shares rejections with <em>no state change</em>,
+      Decimal quantization.</td>
+      <td>pytest + <code>FakeProvider</code> (in-memory <code>MarketDataProvider</code>);
+      DB via the integration fixtures below or a session-scoped test schema.</td></tr>
+  <tr><td>API integration</td>
+      <td>Every route: happy path, each documented error code, pagination, the stale-quote
+      path (provider forced to fail with a primed cache), reset, and the §11 acceptance flows
+      (buy → partial sell → verify cash/qty/avg-cost/ledger). <strong>Ledger integrity assertion
+      (R4):</strong> after every trading scenario, recompute cash and positions from the
+      transaction ledger and assert they equal the materialized rows.</td>
+      <td>pytest + <code>httpx.AsyncClient</code> against the app with a real Postgres
+      (compose db or testcontainers); <code>FakeProvider</code> injected via FastAPI
+      dependency override.</td></tr>
+  <tr><td>Frontend</td><td>None in v0 (deliberate — D8).</td><td>—</td></tr>
+</table>
+<p>Acceptance criteria from SPEC.md §11 remain the manual smoke checklist for the compose stack.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="alternatives">
+<h2>8. Alternatives Considered</h2>
+<table>
+  <tr><th>Alternative</th><th>Rejected because</th></tr>
+  <tr><td><strong>SQLite instead of Postgres</strong></td>
+      <td>Tempting for a single-user app, but the spec pins Postgres 16, the async +
+      Alembic + compose-volume story is equally simple, and Postgres keeps row locking
+      (<code>FOR UPDATE</code>) and the enum type first-class.</td></tr>
+  <tr><td><strong>Persisting quotes in a DB table</strong></td>
+      <td>Spec §5.4 explicitly accepts losing the cache on restart. A table adds a migration,
+      cleanup, and write traffic for data that is stale in 60 seconds. The in-process dict plus
+      the keep-expired-entries refinement covers the outage story.</td></tr>
+  <tr><td><strong>WebSockets / SSE for live prices</strong></td>
+      <td>Source data is delayed ~15 min and cached for 60s — push infrastructure would
+      stream stale numbers. 60s polling with TanStack Query matches the actual freshness.</td></tr>
+  <tr><td><strong>Recharts (or Chart.js) for the price chart</strong></td>
+      <td>Declarative and React-friendly, but financial OHLC/candlesticks are not first-class.
+      lightweight-charts is purpose-built for them at ~45kb; the cost is a thin imperative
+      wrapper component (D6).</td></tr>
+  <tr><td><strong>Filling orders at stale prices during outages</strong></td>
+      <td>Simplest code, but a fill at an hours-old price undermines even paper-trading realism.
+      Fail-closed on orders, stale-serve on reads (D1).</td></tr>
+  <tr><td><strong>Computing positions/cash from the ledger on every read</strong></td>
+      <td>Elegant (single source of truth) but makes every portfolio read O(transactions) and
+      complicates the position table the spec already mandates. Kept: materialized
+      positions/cash updated transactionally, ledger as integrity check.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="rollout">
+<h2>9. Rollout Plan</h2>
+<p>Six milestones, each leaving the stack runnable. No feature flags — single user, dev-only.</p>
+<ol>
+  <li><strong>Skeleton:</strong> <code>git init</code> + <code>.gitignore</code>, compose file
+      (db + backend + frontend stubs), backend Dockerfile, <code>pyproject.toml</code> +
+      <code>uv.lock</code> (uv, not pip — R2), config, async engine, initial Alembic migration,
+      account seed, <code>/healthz</code>. ✓ when <code>docker compose up</code> is green and data
+      survives <code>down/up</code>.</li>
+  <li><strong>Market data layer:</strong> opens with a <strong>spike validating the accepted
+      yfinance risk (R1)</strong> — confirm quote fields (last price, prev close), all six
+      range/interval combos, and search-result shape before building on them; correct §5.4 if any
+      interval fails. Then <code>MarketDataProvider</code> ABC, <code>YFinanceProvider</code>
+      (to_thread + Decimal), <code>QuoteCache</code>, <code>FakeProvider</code>; quotes, history,
+      search routes incl. stale/outage behavior. ✓ when quote routes pass integration tests.</li>
+  <li><strong>Order execution:</strong> <code>services/orders.py</code> with locking + atomic fill,
+      orders route, full unit-test suite for the math and rejections. ✓ when §11's buy/partial-sell
+      criteria pass as tests.</li>
+  <li><strong>Remaining API:</strong> portfolio enrichment, transactions pagination, account reset.
+      ✓ when the whole API surface has integration coverage.</li>
+  <li><strong>Frontend:</strong> typed API client + TanStack Query setup, Dashboard, Trade
+      (typeahead, chart, order form), History; Tailwind styling; 60s polling and
+      post-order invalidation. ✓ when §11 manual flows work in the browser.</li>
+  <li><strong>Polish:</strong> reset button + confirm guard, stale-data badges, persistent
+      "prices delayed ~15 min" note on Dashboard and Trade pages (R6), error toasts,
+      loading/empty states, README run instructions.</li>
+</ol>
+<p>Implementation order within the checklist will follow these milestones; backend milestones
+2–4 are independent of milestone 5 once the API shapes in §5.3 are fixed.
+<strong>Commit discipline (R5):</strong> a git commit after every completed checklist task —
+no milestone ends uncommitted.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="questions">
+<h2>10. Open Questions &amp; Resolved Assumptions</h2>
+
+<h3>Decisions made during design (2026-06-12)</h3>
+<table>
+  <tr><th>#</th><th>Decision</th><th>Choice</th></tr>
+  <tr><td class="num">D1</td><td>Provider outage behavior</td>
+      <td><strong>Hybrid:</strong> reads serve expired cache with <code>stale: true</code>;
+      orders fail closed with 503. Chosen over fail-closed-everywhere and fill-at-stale-price.</td></tr>
+  <tr><td class="num">D2</td><td>Order concurrency</td>
+      <td><code>SELECT … FOR UPDATE</code> on the account row inside the fill transaction.</td></tr>
+  <tr><td class="num">D3</td><td>Account reset</td>
+      <td>In scope for v0: <code>POST /api/account/reset</code> + confirm-guarded dashboard button.</td></tr>
+  <tr><td class="num">D4</td><td>Frontend data layer</td>
+      <td>TanStack Query (polling, caching, post-order invalidation).</td></tr>
+  <tr><td class="num">D5</td><td>Money representation</td>
+      <td><code>Decimal</code> end-to-end; 4 dp prices, 2 dp cash; JSON strings over the wire.</td></tr>
+  <tr><td class="num">D6</td><td>Chart library</td>
+      <td>lightweight-charts (TradingView OSS) with a thin React wrapper.</td></tr>
+  <tr><td class="num">D7</td><td>Styling</td>
+      <td>Tailwind CSS, no component library.</td></tr>
+  <tr><td class="num">D8</td><td>Testing depth</td>
+      <td>Backend-focused: pytest unit tests (execution math, FakeProvider) + API integration
+      tests against real Postgres. No frontend tests in v0.</td></tr>
+</table>
+
+<h3>Open questions (deferred — carried from SPEC.md §12, not blockers)</h3>
+<ul>
+  <li>Realized P&amp;L tracking (needs lot accounting or per-sale snapshots) — v1.</li>
+  <li>Portfolio value history chart (needs periodic snapshots) — v1.</li>
+  <li>Fractional shares — would change <code>quantity</code> to numeric everywhere — v1.</li>
+  <li>Prod frontend build (nginx static serving) — v1.</li>
+</ul>
+
+<h3>Resolutions recorded during validation (Phase 4, 2026-06-12)</h3>
+<table>
+  <tr><th>#</th><th>Finding</th><th>Resolution</th></tr>
+  <tr><td class="num">R1</td>
+      <td>yfinance capabilities unverified (quote fields, the §5.4 intervals, search-result
+      shape) — flagged high-risk by both validators.</td>
+      <td><strong>Risk accepted</strong>; milestone 2 opens with a spike that validates all
+      three before anything is built on them. §5.4 gets corrected if an interval fails.</td></tr>
+  <tr><td class="num">R2</td>
+      <td>Backend Python tooling.</td>
+      <td>Use <strong>uv</strong>, not pip: <code>uv.lock</code> committed, Dockerfile installs
+      via <code>uv sync</code>.</td></tr>
+  <tr><td class="num">R3</td>
+      <td>Add a <code>status</code> field to <code>transaction</code> for future limit orders?</td>
+      <td><strong>No</strong> — the ledger stays a pure record of fills. A v1 limit-order feature
+      adds its own orders table.</td></tr>
+  <tr><td class="num">R4</td>
+      <td>Nothing checks the "positions/cash derivable from ledger" invariant.</td>
+      <td><strong>Test-only assertion:</strong> integration tests recompute state from the
+      ledger after every trading scenario and assert it matches the materialized rows.
+      No runtime check in v0.</td></tr>
+  <tr><td class="num">R5</td>
+      <td>Version control during implementation (user directive).</td>
+      <td><code>git init</code> at milestone 1; <strong>commit after every completed checklist
+      task</strong>, at least one commit per milestone.</td></tr>
+  <tr><td class="num">R6</td>
+      <td>Should the UI disclose that prices are delayed?</td>
+      <td><strong>Yes</strong> — persistent muted "prices delayed ~15 min" note on Dashboard and
+      Trade pages, in addition to the stale-data badge.</td></tr>
+  <tr><td class="num">R7</td>
+      <td>Doc-validator fixes (undefined <code>OHLCBar</code>/<code>SymbolMatch</code>, missing
+      exception definitions, reset atomicity, avg-cost quantization wording, flow 6.2 expired
+      path, unpinned versions, hardcoded TTL/pagination).</td>
+      <td><strong>All applied</strong> to this document: types and exceptions defined in §5.1,
+      flows 6.2/6.4 clarified, TTL and pagination moved to <code>config.py</code> settings,
+      version pinning noted under Constraints.</td></tr>
+</table>
+
+<h3>Assumptions still open (accepted, tracked)</h3>
+<ul>
+  <li>yfinance capabilities — accepted under R1, validated by the milestone-2 spike.</li>
+  <li>Single uvicorn worker is sufficient (required by the in-process cache) — documented
+      constraint in §2; revisit only if reliability needs change.</li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>
