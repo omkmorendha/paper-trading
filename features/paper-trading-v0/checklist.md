@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 7/19 complete
+**Spec:** ./spec.md · **Status:** 8/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -45,7 +45,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `SymbolNotFound`/`ProviderUnavailable`, `Quote`/`OHLCBar`/`SymbolMatch`, `MarketDataProvider` ABC, `QuoteCache` (get/get_fresh/put, TTL from settings, expired entries retained), and `FakeProvider` exist; unit tests cover cache freshness/expiry semantics
       - Spec: Interfaces (MarketDataProvider), Data model (Quote cache)
       - Depends on: 1.2 (parallel-safe with 2.1)
-- [ ] 2.3 YFinanceProvider
+- [x] 2.3 YFinanceProvider
       - Touches: `backend/app/market_data.py`
       - Done when: implements the ABC with every yfinance call in `asyncio.to_thread`, converts floats → Decimal (4 dp) at the boundary, raises the two domain exceptions appropriately; manual smoke against a real symbol works per the spike findings
       - Spec: Interfaces, Architecture (money rule)
