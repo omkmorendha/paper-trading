@@ -1,1 +1,78 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Saira", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink-950: #07090f;
+  --color-ink-900: #0b0e16;
+  --color-ink-850: #0e1219;
+  --color-ink-800: #131826;
+  --color-ink-700: #1c2334;
+  --color-ink-500: #3b465e;
+  --color-ink-400: #5d6b85;
+  --color-ink-300: #8b97ad;
+  --color-paper: #e6e9f0;
+  --color-accent: #ffb224;
+  --color-up: #34d399;
+  --color-down: #fb7185;
+}
+
+html {
+  background: var(--color-ink-950);
+}
+
+body {
+  font-family: var(--font-display);
+  color: var(--color-paper);
+  /* faint blueprint grid — the desk surface */
+  background-image:
+    linear-gradient(rgba(93, 107, 133, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(93, 107, 133, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* every number on the desk is tabular mono */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* letter-spaced uppercase micro-labels */
+.microlabel {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-400);
+}
+
+/* staggered page-load reveal */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.35s ease-out both;
+}
+
+.rise-1 { animation-delay: 0.05s; }
+.rise-2 { animation-delay: 0.12s; }
+.rise-3 { animation-delay: 0.19s; }
+
+/* blinking live marker */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}

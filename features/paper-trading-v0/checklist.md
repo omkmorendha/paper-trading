@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 16/19 complete
+**Spec:** ./spec.md · **Status:** 17/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -99,7 +99,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: typed functions for every endpoint (Decimal fields typed as strings), QueryClient configured with 60s refetch for quotes/portfolio, mutation hook for orders invalidating portfolio+transactions, reset mutation invalidating everything
       - Spec: Interfaces, Architecture (frontend)
       - Depends on: 1.5; API shapes fixed by 2.4/3.2/4.2–4.4
-- [ ] 5.2 App shell + routing
+- [x] 5.2 App shell + routing
       - Touches: `frontend/src/` (router, layout, nav)
       - Done when: routes `/`, `/trade/:symbol?`, `/history` render with shared nav; Tailwind styling applied
       - Spec: Architecture (frontend)
