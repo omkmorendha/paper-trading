@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 17/19 complete
+**Spec:** ./spec.md · **Status:** 18/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -104,7 +104,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: routes `/`, `/trade/:symbol?`, `/history` render with shared nav; Tailwind styling applied
       - Spec: Architecture (frontend)
       - Depends on: 5.1
-- [ ] 5.3 Dashboard page
+- [x] 5.3 Dashboard page
       - Touches: `frontend/src/pages/Dashboard.tsx`, `components/PositionsTable.tsx`
       - Done when: summary cards (total value, cash, total unrealized P&L) and positions table (symbol, qty, avg cost, current price, market value, P&L $/%) render from `GET /portfolio`; symbols link to `/trade/:symbol`; auto-refreshes on the 60s poll
       - Spec: Interfaces (GET /portfolio), SPEC.md §8
