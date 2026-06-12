@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 18/19 complete
+**Spec:** ./spec.md · **Status:** 19/23 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
