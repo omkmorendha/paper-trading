@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 19/23 complete
+**Spec:** ./spec.md · **Status:** 20/23 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -114,7 +114,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: typeahead hits `GET /search` (silently empty on 503); quote panel shows price/change/change%; OHLC chart renders with all six range buttons; order form shows estimated cost/proceeds (display-only math), submits, and shows the fill confirmation or the server's rejection `detail`
       - Spec: Interfaces, Key flows (Order execution)
       - Depends on: 5.2
-- [ ] 5.5 History page
+- [x] 5.5 History page
       - Touches: `frontend/src/pages/History.tsx`
       - Done when: paginated transaction table (newest first) with working next/prev driven by `{total, limit, offset}`
       - Spec: Interfaces (GET /transactions)
