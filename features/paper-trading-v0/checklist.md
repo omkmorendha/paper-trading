@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 1/19 complete
+**Spec:** ./spec.md · **Status:** 2/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -12,7 +12,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `git init` done, first commit exists, `git status` clean with backend/ and frontend/ dirs scaffolded
       - Spec: Architecture
       - Depends on: none
-- [ ] 1.2 Backend project setup with uv
+- [x] 1.2 Backend project setup with uv
       - Touches: `backend/pyproject.toml`, `backend/uv.lock`, `backend/app/config.py`, `backend/app/db.py`
       - Done when: `uv sync` succeeds; `config.py` exposes `DATABASE_URL`, `QUOTE_CACHE_TTL_SECONDS` (60), pagination limits (50/200) via pydantic-settings; async engine/session factory importable
       - Spec: Architecture (Config), Cross-cutting
