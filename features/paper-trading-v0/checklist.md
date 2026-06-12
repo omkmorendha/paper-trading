@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 6/19 complete
+**Spec:** ./spec.md · **Status:** 7/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -40,7 +40,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: against the pinned yfinance version, verified: (a) last price + previous close obtainable for a quote, (b) all six range/interval combos (1d/5m, 5d/30m, 1mo/1d, 6mo/1d, 1y/1d, 5y/1wk) return bars, (c) search/lookup returns symbol+name+exchange. Any failure → spec Interfaces table corrected and noted in the deviation log
       - Spec: Interfaces (range mapping), Decisions R1
       - Depends on: 1.2
-- [ ] 2.2 market_data.py core: types, ABC, cache, FakeProvider
+- [x] 2.2 market_data.py core: types, ABC, cache, FakeProvider
       - Touches: `backend/app/market_data.py`, `backend/tests/`
       - Done when: `SymbolNotFound`/`ProviderUnavailable`, `Quote`/`OHLCBar`/`SymbolMatch`, `MarketDataProvider` ABC, `QuoteCache` (get/get_fresh/put, TTL from settings, expired entries retained), and `FakeProvider` exist; unit tests cover cache freshness/expiry semantics
       - Spec: Interfaces (MarketDataProvider), Data model (Quote cache)
