@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 2/19 complete
+**Spec:** ./spec.md · **Status:** 3/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -17,7 +17,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `uv sync` succeeds; `config.py` exposes `DATABASE_URL`, `QUOTE_CACHE_TTL_SECONDS` (60), pagination limits (50/200) via pydantic-settings; async engine/session factory importable
       - Spec: Architecture (Config), Cross-cutting
       - Depends on: 1.1
-- [ ] 1.3 ORM models + initial Alembic migration
+- [x] 1.3 ORM models + initial Alembic migration
       - Touches: `backend/app/models.py`, `backend/alembic/`
       - Done when: `alembic upgrade head` against a local Postgres creates account, position (unique account+symbol, qty>0 check), transaction (side enum, qty>0 check, index on account_id+executed_at desc)
       - Spec: Data model
