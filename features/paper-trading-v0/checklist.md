@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 4/19 complete
+**Spec:** ./spec.md · **Status:** 5/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -27,7 +27,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `docker compose up` starts db (pgdata volume, pg_isready healthcheck) then backend (waits on healthy; entrypoint runs `alembic upgrade head`; startup hook seeds account at $100,000.00 idempotently); `GET :8000/api/healthz` returns 200; account row survives `down`/`up` and is not double-seeded
       - Spec: Architecture, Key flows (Startup)
       - Depends on: 1.3
-- [ ] 1.5 Frontend scaffold + compose service
+- [x] 1.5 Frontend scaffold + compose service
       - Touches: `frontend/` (Vite + React + TS via create-vite, Tailwind, TanStack Query installed), `frontend/Dockerfile`, compose frontend service
       - Done when: `docker compose up` serves a placeholder page at `http://localhost:5173`; `/api/healthz` reachable through the vite proxy
       - Spec: Architecture

@@ -41,6 +41,19 @@ services:
       retries: 5
       start_period: 15s
 
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_PROXY: http://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app # dev: source mounted, vite HMR
+      - frontend-node-modules:/app/node_modules
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
   backend-venv:
+  frontend-node-modules:
