@@ -1,10 +1,13 @@
 import {
+  MutationCache,
+  QueryCache,
   QueryClient,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { notify } from '../components/Toaster'
 import { api } from './client'
 import type { HistoryRange, OrderRequest } from './types'
 
@@ -16,6 +19,19 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 30_000 },
   },
+  queryCache: new QueryCache({
+    // initial-load errors render inline; background refetch failures would
+    // otherwise be invisible, so they surface as toasts
+    onError: (error, query) => {
+      if (query.state.data !== undefined) notify(error.message)
+    },
+  }),
+  mutationCache: new MutationCache({
+    // mutations with their own inline error display opt out via meta
+    onError: (error, _vars, _ctx, mutation) => {
+      if (!mutation.meta?.silentToast) notify(error.message)
+    },
+  }),
 })
 
 export function useQuote(symbol: string | undefined) {
@@ -66,6 +82,7 @@ export function usePlaceOrder() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (order: OrderRequest) => api.placeOrder(order),
+    meta: { silentToast: true }, // OrderForm shows rejections inline
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ['portfolio'] })
       client.invalidateQueries({ queryKey: ['transactions'] })

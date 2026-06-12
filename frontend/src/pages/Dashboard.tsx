@@ -1,6 +1,7 @@
 import { usePortfolio, useResetAccount } from '../api/hooks'
 import { fmtMoney, fmtSigned, plClass } from '../api/format'
 import PositionsTable from '../components/PositionsTable'
+import { DelayNote, StaleBadge } from '../components/StaleBadge'
 
 function ResetButton() {
   const reset = useResetAccount()
@@ -43,15 +44,16 @@ function SummaryCard({
 }
 
 export default function Dashboard() {
-  const { data, isPending, isError, error } = usePortfolio()
+  const { data, isPending, error } = usePortfolio()
 
   if (isPending) {
     return <p className="microlabel animate-pulse">Loading portfolio…</p>
   }
-  if (isError) {
+  if (!data) {
+    // initial load failed; background failures keep last data + toast
     return (
       <div className="border border-down/40 bg-down/5 px-5 py-4 text-sm text-down">
-        Portfolio unavailable: {error.message}
+        Portfolio unavailable: {error?.message ?? 'unknown error'}
       </div>
     )
   }
@@ -79,7 +81,10 @@ export default function Dashboard() {
 
       <section className="rise rise-3">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold tracking-tight">Positions</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="font-display text-lg font-bold tracking-tight">Positions</h2>
+            {data.stale && <StaleBadge />}
+          </div>
           <div className="flex items-center gap-4">
             <span className="microlabel">
               Market value {fmtMoney(data.total_market_value)}
@@ -89,6 +94,8 @@ export default function Dashboard() {
         </div>
         <PositionsTable positions={data.positions} />
       </section>
+
+      <DelayNote />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 21/23 complete
+**Spec:** ./spec.md · **Status:** 22/23 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -127,7 +127,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: dashboard button asks for confirmation before calling `POST /account/reset`; UI shows $100k / no positions / empty history afterward without a manual refresh
       - Spec: Key flows (Account reset), Decisions D3
       - Depends on: 5.3, 4.4
-- [ ] 6.2 Staleness + delay indicators, error/loading states
+- [x] 6.2 Staleness + delay indicators, error/loading states
       - Touches: `frontend/src/` (badge component, toasts, loading/empty states)
       - Done when: `stale: true` renders a visible stale-data badge with `fetched_at`; persistent muted "prices delayed ~15 min" note on Dashboard and Trade (R6); API errors surface as toasts with the `detail` message; loading and empty states on all three pages
       - Spec: Key flows (outage), Decisions R6

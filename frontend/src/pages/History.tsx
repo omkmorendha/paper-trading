@@ -8,15 +8,16 @@ const PAGE_SIZE = 25
 
 export default function History() {
   const [offset, setOffset] = useState(0)
-  const { data, isPending, isError, error } = useTransactions(PAGE_SIZE, offset)
+  const { data, isPending, error } = useTransactions(PAGE_SIZE, offset)
 
   if (isPending) {
     return <p className="microlabel animate-pulse">Loading history…</p>
   }
-  if (isError) {
+  if (!data) {
+    // initial load failed; background failures keep last data + toast
     return (
       <div className="border border-down/40 bg-down/5 px-5 py-4 text-sm text-down">
-        History unavailable: {error.message}
+        History unavailable: {error?.message ?? 'unknown error'}
       </div>
     )
   }

@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 
+import Toaster from './Toaster'
+
 const navItem = ({ isActive }: { isActive: boolean }) =>
   `microlabel px-4 py-4 border-b-2 transition-colors ${
     isActive
@@ -37,6 +39,7 @@ export default function Layout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
+      <Toaster />
     </div>
   )
 }
