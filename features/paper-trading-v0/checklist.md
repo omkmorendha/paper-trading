@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 22/23 complete
+**Spec:** ./spec.md · **Status:** 23/23 complete ✓
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -132,7 +132,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `stale: true` renders a visible stale-data badge with `fetched_at`; persistent muted "prices delayed ~15 min" note on Dashboard and Trade (R6); API errors surface as toasts with the `detail` message; loading and empty states on all three pages
       - Spec: Key flows (outage), Decisions R6
       - Depends on: 5.3, 5.4, 5.5
-- [ ] 6.3 README + full acceptance pass
+- [x] 6.3 README + full acceptance pass
       - Touches: `README.md`
       - Done when: README documents `docker compose up` + reset + test commands; every SPEC.md §11 acceptance criterion manually verified against a clean checkout and checked off in the README or PR description
       - Spec: SPEC.md §11
@@ -140,8 +140,11 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
 
 ## Before merge
 
-- [ ] All "Done when" criteria verified
-- [ ] Full pytest suite green (unit + integration, ledger integrity assertions included)
-- [ ] `docker compose down && docker compose up` retains data (named volume)
-- [ ] Every task committed (R5); `git log` shows per-task history
-- [ ] All dependency versions pinned (`uv.lock`, `package.json`)
+- [x] All "Done when" criteria verified
+- [x] Full pytest suite green (unit + integration, ledger integrity assertions included) — 51 passed
+- [x] `docker compose down && docker compose up` retains data (named volume)
+- [x] Every task committed (R5); `git log` shows per-task history
+- [x] All dependency versions pinned (`uv.lock`, `package.json`)
+
+---
+Last reviewed: 2026-06-12 — all 23 tasks + before-merge gates verified; SPEC.md §11 acceptance pass run against a clean stack.
