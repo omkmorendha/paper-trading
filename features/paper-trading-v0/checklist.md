@@ -1,6 +1,6 @@
 # Implementation Checklist: Paper Trading App v0
 
-**Spec:** ./spec.md · **Status:** 3/19 complete
+**Spec:** ./spec.md · **Status:** 4/19 complete
 
 **Commit discipline (R5):** `git commit` after every completed task below — no task is done
 until it is committed. Backend Python tooling is **uv** throughout (R2).
@@ -22,7 +22,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: `alembic upgrade head` against a local Postgres creates account, position (unique account+symbol, qty>0 check), transaction (side enum, qty>0 check, index on account_id+executed_at desc)
       - Spec: Data model
       - Depends on: 1.2
-- [ ] 1.4 Compose stack: db + backend, healthcheck, seed, /healthz
+- [x] 1.4 Compose stack: db + backend, healthcheck, seed, /healthz
       - Touches: `docker-compose.yml`, `backend/Dockerfile` (uv sync), entrypoint, `backend/app/main.py`, health router
       - Done when: `docker compose up` starts db (pgdata volume, pg_isready healthcheck) then backend (waits on healthy; entrypoint runs `alembic upgrade head`; startup hook seeds account at $100,000.00 idempotently); `GET :8000/api/healthz` returns 200; account row survives `down`/`up` and is not double-seeded
       - Spec: Architecture, Key flows (Startup)
