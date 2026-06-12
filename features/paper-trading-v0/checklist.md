@@ -109,7 +109,7 @@ until it is committed. Backend Python tooling is **uv** throughout (R2).
       - Done when: summary cards (total value, cash, total unrealized P&L) and positions table (symbol, qty, avg cost, current price, market value, P&L $/%) render from `GET /portfolio`; symbols link to `/trade/:symbol`; auto-refreshes on the 60s poll
       - Spec: Interfaces (GET /portfolio), SPEC.md §8
       - Depends on: 5.2
-- [ ] 5.4 Trade page: typeahead, chart, order form
+- [x] 5.4 Trade page: typeahead, chart, order form
       - Touches: `frontend/src/pages/Trade.tsx`, `components/PriceChart.tsx` (lightweight-charts wrapper), `components/OrderForm.tsx`, `components/SymbolSearch.tsx`
       - Done when: typeahead hits `GET /search` (silently empty on 503); quote panel shows price/change/change%; OHLC chart renders with all six range buttons; order form shows estimated cost/proceeds (display-only math), submits, and shows the fill confirmation or the server's rejection `detail`
       - Spec: Interfaces, Key flows (Order execution)
